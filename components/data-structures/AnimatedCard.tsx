@@ -5,9 +5,10 @@ interface AnimatedCardProps {
   index: number;
   algorithm: 'BFS' | 'DFS' | null;
   isNew?: boolean;
+  label?: string;
 }
 
-export const AnimatedCard = ({ value, index, algorithm, isNew = false }: AnimatedCardProps) => {
+export const AnimatedCard = ({ value, index, algorithm, isNew = false, label }: AnimatedCardProps) => {
   const [isVisible, setIsVisible] = useState(!isNew);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export const AnimatedCard = ({ value, index, algorithm, isNew = false }: Animate
         transitionDelay: isNew ? `${index * 100}ms` : '0ms'
       }}
     >
-      <span className="text-sm md:text-base">{value}</span>
+      <span className="text-sm md:text-base">{label || value}</span>
     </div>
   );
 };

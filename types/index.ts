@@ -46,3 +46,5 @@ export interface Transform {
 }
 
 export type Mode = 'none' | 'addNode' | 'addEdge' | 'setStart';
+
+export type NodeLabelType = 'numbers' | 'alphabet';

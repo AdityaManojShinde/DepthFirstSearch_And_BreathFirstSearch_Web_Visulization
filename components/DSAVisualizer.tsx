@@ -10,7 +10,7 @@ import { useGraph } from '../hooks/useGraph';
 import { useAnimation } from '../hooks/useAnimation';
 import { useGraphGenerator } from '../hooks/useGraphGenerator';
 import { useTheme } from '../app/layout';
-import { Mode, ViewState, Transform } from '../types';
+import { Mode, ViewState, Transform, NodeLabelType } from '../types';
 
 export default function DSAVisualizer() {
   const { isDark } = useTheme();
@@ -29,6 +29,7 @@ export default function DSAVisualizer() {
   const [mode, setMode] = useState<Mode>('none');
   const [edgeStartNode, setEdgeStartNode] = useState<number | null>(null);
   const [startNode, setStartNode] = useState<number | null>(1);
+  const [labelType, setLabelType] = useState<NodeLabelType>('numbers');
   
   // Viewport state
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
@@ -36,6 +37,14 @@ export default function DSAVisualizer() {
     isDragging: false, isPanning: false, draggedNodeId: null,
     startX: 0, startY: 0, offsetX: 0, offsetY: 0,
   });
+
+  // Helper function to get node label
+  const getNodeLabel = (nodeId: number) => {
+    if (labelType === 'alphabet') {
+      return String.fromCharCode(64 + nodeId); // A=65, so 64+1=A
+    }
+    return nodeId.toString();
+  };
 
   // SVG coordinate conversion
   const getSVGPoint = useCallback((e: React.MouseEvent, svg: SVGSVGElement) => {
@@ -284,6 +293,34 @@ export default function DSAVisualizer() {
           
           <div>
             <h2 className={`text-base md:text-lg font-semibold border-b ${isDark ? 'border-gray-600 text-cyan-300' : 'border-gray-300 text-blue-600'} pb-2 mb-3`}>
+              Node Labels
+            </h2>
+            <div className="flex gap-1">
+              <button 
+                onClick={() => setLabelType('numbers')}
+                className={`flex-1 p-1 md:p-2 rounded-lg transition-colors duration-200 text-xs font-medium ${
+                  labelType === 'numbers'
+                    ? (isDark ? 'bg-cyan-500 text-white' : 'bg-blue-500 text-white')
+                    : (isDark ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-200 hover:bg-gray-300')
+                }`}
+              >
+                Numbers
+              </button>
+              <button 
+                onClick={() => setLabelType('alphabet')}
+                className={`flex-1 p-1 md:p-2 rounded-lg transition-colors duration-200 text-xs font-medium ${
+                  labelType === 'alphabet'
+                    ? (isDark ? 'bg-cyan-500 text-white' : 'bg-blue-500 text-white')
+                    : (isDark ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-200 hover:bg-gray-300')
+                }`}
+              >
+                Alphabet
+              </button>
+            </div>
+          </div>
+          
+          <div>
+            <h2 className={`text-base md:text-lg font-semibold border-b ${isDark ? 'border-gray-600 text-cyan-300' : 'border-gray-300 text-blue-600'} pb-2 mb-3`}>
               Animation Speed
             </h2>
             <input 
@@ -312,7 +349,7 @@ export default function DSAVisualizer() {
             </div>
             <p className={`${isDark ? 'text-gray-400' : 'text-gray-600'} text-xs md:text-sm`}>
               Start Node: <span className={`font-bold ${isDark ? 'text-green-400' : 'text-green-600'}`}>
-                {startNode ?? 'Not Set'}
+                {startNode ? getNodeLabel(startNode) : 'Not Set'}
               </span>
             </p>
           </div>
@@ -380,13 +417,67 @@ export default function DSAVisualizer() {
                         dy=".3em" 
                         className={`${isDark ? 'fill-white' : 'fill-gray-800'} font-bold text-sm select-none pointer-events-none`}
                       >
-                        {node.id}
+                        {getNodeLabel(node.id)}
                       </text>
                     </g>
                   );
                 })}
               </g>
             </svg>
+          </div>
+          
+          {/* Algorithm Code Display */}
+          <div className={`${isDark ? 'bg-gray-700/50' : 'bg-gray-100/50'} p-2 md:p-3 border-t ${isDark ? 'border-gray-600' : 'border-gray-300'}`}>
+            <div className={`${isDark ? 'bg-gray-900' : 'bg-gray-50'} rounded-lg p-3 font-mono text-xs overflow-auto max-h-32`}>
+              {animation.algorithm ? (
+                <div>
+                  <div className={`font-bold mb-2 ${isDark ? 'text-cyan-300' : 'text-blue-600'}`}>
+                    {animation.algorithm} Algorithm Code:
+                  </div>
+                  {(animation.algorithm === 'BFS' ? [
+                    'function BFS(graph, start):',
+                    '  queue = [start]',
+                    '  visited = new Set()',
+                    '  while queue is not empty:',
+                    '    current = queue.dequeue()',
+                    '    if current not in visited:',
+                    '      visited.add(current)',
+                    '      for neighbor in graph[current]:',
+                    '        if neighbor not in visited:',
+                    '          queue.enqueue(neighbor)'
+                  ] : [
+                    'function DFS(graph, start):',
+                    '  stack = [start]',
+                    '  visited = new Set()',
+                    '  while stack is not empty:',
+                    '    current = stack.pop()',
+                    '    if current not in visited:',
+                    '      visited.add(current)',
+                    '      for neighbor in graph[current]:',
+                    '        if neighbor not in visited:',
+                    '          stack.push(neighbor)'
+                  ]).map((line, index) => (
+                    <div
+                      key={index}
+                      className={`py-1 px-2 rounded transition-all duration-200 ${
+                        currentCodeLine === index 
+                          ? (isDark ? 'bg-yellow-600 text-black' : 'bg-yellow-200 text-black')
+                          : (isDark ? 'text-gray-300' : 'text-gray-700')
+                      }`}
+                    >
+                      <span className={`${isDark ? 'text-gray-500' : 'text-gray-400'} mr-2`}>
+                        {(index + 1).toString().padStart(2, '0')}
+                      </span>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className={`${isDark ? 'text-gray-500' : 'text-gray-400'} text-center`}>
+                  Run an algorithm to see the code
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -416,6 +507,7 @@ export default function DSAVisualizer() {
                       value={nodeId}
                       index={i}
                       algorithm={animation.algorithm}
+                      label={getNodeLabel(nodeId)}
                     />
                   ))}
                 </div>
@@ -444,7 +536,7 @@ export default function DSAVisualizer() {
                       className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center font-bold rounded bg-cyan-600 text-white shadow-md text-xs md:text-sm transition-all duration-300 transform hover:scale-110"
                       style={{ animationDelay: `${i * 100}ms` }}
                     >
-                      {nodeId}
+                      {getNodeLabel(nodeId)}
                     </div>
                     {i < animation.path.length - 1 && (
                       <div className={`self-center ${isDark ? 'text-gray-400' : 'text-gray-500'} text-xs md:text-sm`}>
